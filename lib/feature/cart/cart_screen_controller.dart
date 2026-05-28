@@ -19,6 +19,10 @@ class CartScreenController extends GetxController {
     await _cartService.updateQuantity(offerId, quantity);
   }
 
+  bool canDecrease(int quantity) => quantity > 1;
+
+  bool canIncrease(int quantity, int quantityLeft) => quantity < quantityLeft;
+
   Future<void> clearCart() async {
     await _cartService.clearCart();
   }

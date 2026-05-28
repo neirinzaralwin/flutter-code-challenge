@@ -26,14 +26,23 @@ class CartRepo extends GetxService {
   }
 
   Future<void> addOffer(OfferModel offer, {int quantity = 1}) async {
+    if (offer.quantityLeft <= 0) {
+      return;
+    }
     final items = await loadCart();
     final index = items.indexWhere((item) => item.offer.id == offer.id);
     if (index >= 0) {
+      final existingItem = items[index];
+      final nextQuantity = existingItem.quantity + quantity;
+      final cappedQuantity =
+          nextQuantity > offer.quantityLeft ? offer.quantityLeft : nextQuantity;
       items[index] = items[index].copyWith(
-        quantity: items[index].quantity + quantity,
+        quantity: cappedQuantity,
       );
     } else {
-      items.add(CartItemModel(offer: offer, quantity: quantity));
+      final initialQuantity =
+          quantity > offer.quantityLeft ? offer.quantityLeft : quantity;
+      items.add(CartItemModel(offer: offer, quantity: initialQuantity));
     }
     await saveCart(items);
   }
@@ -44,10 +53,14 @@ class CartRepo extends GetxService {
     if (index < 0) {
       return;
     }
-    if (quantity <= 0) {
+    final existingItem = items[index];
+    final cappedQuantity = quantity > existingItem.offer.quantityLeft
+        ? existingItem.offer.quantityLeft
+        : quantity;
+    if (cappedQuantity <= 0) {
       items.removeAt(index);
     } else {
-      items[index] = items[index].copyWith(quantity: quantity);
+      items[index] = items[index].copyWith(quantity: cappedQuantity);
     }
     await saveCart(items);
   }

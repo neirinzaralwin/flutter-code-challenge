@@ -20,8 +20,26 @@ class HomeScreenController extends GetxController {
   OfferFilter get activeFilter => _activeFilter.value;
   String get searchQuery => _searchQuery.value;
 
-  /// INTENTIONAL GAP (Task A1): filter + search not applied — returns all offers.
-  List<OfferModel> get visibleOffers => _offers;
+  List<OfferModel> get visibleOffers {
+    final normalizedQuery = _searchQuery.value.trim().toLowerCase();
+    return _offers.where((offer) {
+      final matchesCategory = switch (_activeFilter.value) {
+        OfferFilter.all => true,
+        OfferFilter.bakery => offer.category == 'bakery',
+        OfferFilter.cafe => offer.category == 'cafe',
+        OfferFilter.market => offer.category == 'market',
+      };
+
+      if (normalizedQuery.isEmpty) {
+        return matchesCategory;
+      }
+
+      final matchesSearch =
+          offer.title.toLowerCase().contains(normalizedQuery) ||
+              offer.storeName.toLowerCase().contains(normalizedQuery);
+      return matchesCategory && matchesSearch;
+    }).toList();
+  }
 
   @override
   void onInit() {
@@ -45,19 +63,22 @@ class HomeScreenController extends GetxController {
 
   void setFilter(OfferFilter filter) {
     _activeFilter.value = filter;
-    // INTENTIONAL GAP (Task A1): candidate should refresh visibleOffers.
   }
 
   void setSearchQuery(String value) {
     _searchQuery.value = value;
-    // INTENTIONAL GAP (Task A1): candidate should refresh visibleOffers.
   }
 
   Future<void> toggleFavorite(String offerId) async {
     await _offerRepo.toggleFavorite(offerId);
-    // INTENTIONAL GAP (Task B2): list does not update after toggle.
+    final updatedOffers = _offers.map((offer) {
+      if (offer.id != offerId) {
+        return offer;
+      }
+      return offer.copyWith(isFavorite: !offer.isFavorite);
+    }).toList();
+    _offers.assignAll(updatedOffers);
   }
 
-  /// INTENTIONAL GAP (Task A3): pull-to-refresh not wired in UI — candidate connects this.
   Future<void> onRefresh() => fetchOffers();
 }

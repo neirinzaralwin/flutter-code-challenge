@@ -43,7 +43,7 @@ class HomeScreen extends GetView<HomeScreenController> {
         filled: true,
         fillColor: Colors.white,
       ),
-      // INTENTIONAL GAP (Task A1): onChanged not connected to controller.setSearchQuery.
+      onChanged: controller.setSearchQuery,
     );
   }
 
@@ -80,7 +80,7 @@ class HomeScreen extends GetView<HomeScreenController> {
   Widget _buildOfferList() {
     return Obx(() {
       if (controller.isLoading) {
-        return const Center(child: CircularProgressIndicator());
+        return _buildLoadingState();
       }
       if (controller.hasError) {
         return Center(
@@ -89,21 +89,63 @@ class HomeScreen extends GetView<HomeScreenController> {
       }
 
       final offers = controller.visibleOffers;
-      // INTENTIONAL GAP (Task A4): no empty state widget when offers.isEmpty.
       if (offers.isEmpty) {
-        return const SizedBox.shrink();
+        return RefreshIndicator(
+          onRefresh: controller.onRefresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              SizedBox(height: 120.h),
+              Icon(
+                Icons.search_off_rounded,
+                size: 52.sp,
+                color: AppColors.textSecondary,
+              ),
+              SizedBox(height: 12.h),
+              Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 32.w),
+                  child: Text(
+                    'empty_offers'.tr,
+                    style: Styles.regularText14(),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
       }
 
-      return ListView.builder(
-        itemCount: offers.length,
-        itemBuilder: (context, index) {
-          final offer = offers[index];
-          return OfferCard(
-            offer: offer,
-            onFavoriteTap: () => controller.toggleFavorite(offer.id),
-          );
-        },
+      return RefreshIndicator(
+        onRefresh: controller.onRefresh,
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: offers.length,
+          itemBuilder: (context, index) {
+            final offer = offers[index];
+            return OfferCard(
+              offer: offer,
+              onFavoriteTap: () => controller.toggleFavorite(offer.id),
+            );
+          },
+        ),
       );
     });
+  }
+
+  Widget _buildLoadingState() {
+    return ListView.separated(
+      physics: const NeverScrollableScrollPhysics(),
+      itemBuilder: (context, index) => Container(
+        height: 190.h,
+        decoration: BoxDecoration(
+          color: AppColors.divider,
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+      ),
+      separatorBuilder: (context, index) => SizedBox(height: 12.h),
+      itemCount: 4,
+    );
   }
 }
